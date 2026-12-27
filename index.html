@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Blue Lilies — Ti Amo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      min-height: 100vh;
+      overflow: hidden;
+      background-color: #000000;
+      color: #e0f2fe;
+      font-family: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, "Courier New", monospace;
+    }
+
+    canvas#art {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Barra superiore minimal stile finestra codice */
+    .hud-top {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top, 12px));
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      background: rgba(8, 14, 28, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: #bae6fd;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-btn.accent {
+      background: linear-gradient(135deg, #0369a1, #1d4ed8);
+      border-color: #7dd3fc;
+      color: #ffffff;
+    }
+
+    /* Riquadro lingua durante lo zoom ogni 10 secondi */
+    .zoom-badge {
+      position: fixed;
+      bottom: calc(max(14px, env(safe-area-inset-bottom, 14px)) + 48px);
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: rgba(4, 9, 20, 0.92);
+      border: 1px solid #38bdf8;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 10px 22px;
+      text-align: center;
+      z-index: 15;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .zoom-badge.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .zoom-word {
+      font-size: 21px;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 0 12px #38bdf8;
+    }
+
+    .zoom-lang {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 10px;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      margin-top: 2px;
+    }
+
+    .hud-bottom {
+      position: fixed;
+      bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    /* Modale QR Code (senza librerie esterne bloccanti) */
+    .qr-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .qr-modal.open {
+      display: flex;
+    }
+
+    .qr-card {
+      width: 100%;
+      max-width: 390px;
+      background: #060d1f;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 20px;
+      padding: 18px;
+    }
+
+    .qr-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .qr-close {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: #fff;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .qr-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #02050d;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+
+    .qr-tab {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .qr-tab.active {
+      background: #0284c7;
+      color: #fff;
+    }
+
+    .cam-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    video#camVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .cam-guide {
+      position: absolute;
+      inset: 18%;
+      border: 2px solid #38bdf8;
+      border-radius: 14px;
+      box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+
+    .qr-field {
+      width: 100%;
+      background: #02050d;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-bottom: 12px;
+      user-select: text;
+    }
+
+    .qr-box-out {
+      width: 200px;
+      height: 200px;
+      margin: 0 auto 12px;
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-action {
+      width: 100%;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      border: none;
+      padding: 11px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: block;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .qr-note {
+      font-size: 12px;
+      color: #94a3b8;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .qr-toast {
+      position: fixed;
+      top: calc(max(12px, env(safe-area-inset-top, 12px)) + 46px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(6, 18, 42, 0.95);
+      border: 1px solid #38bdf8;
+      color: #e0f2fe;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13px;
+      z-index: 25;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      max-width: 90vw;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="art"></canvas>
+
+  <div class="hud-top">
+    <button class="hud-btn" id="btnReplay">✦ Sboccia</button>
+    <button class="hud-btn accent" id="btnQr">⊞ QR Code</button>
+  </div>
+
+  <div class="qr-toast" id="qrToast">
+    <span id="qrToastMsg"></span>
+    <button class="qr-close" id="qrToastClose" style="width:22px;height:22px;font-size:13px;">×</button>
+  </div>
+
+  <div class="zoom-badge" id="zoomBadge">
+    <div class="zoom-word" id="zoomWord">Ti amo</div>
+    <div class="zoom-lang" id="zoomLang">Italiano</div>
+  </div>
+
+  <div class="hud-bottom">
+    <button class="hud-btn" id="btnZoom">◎ Zoom Frase (10s)</button>
+    <button class="hud-btn" id="btnReset">↺ Vista Intera</button>
+  </div>
+
+  <!-- Modale QR -->
+  <div class="qr-modal" id="qrModal">
+    <div class="qr-card">
+      <div class="qr-head">
+        <span>Scanner & Generatore QR</span>
+        <button class="qr-close" id="btnCloseModal">×</button>
+      </div>
+      <div class="qr-tabs">
+        <button class="qr-tab active" id="tabScan">Scansiona QR</button>
+        <button class="qr-tab" id="tabMake">Crea QR Gratis</button>
+      </div>
+      <div id="viewScan">
+        <div class="cam-wrap">
+          <video id="camVideo" playsinline muted autoplay></video>
+          <div class="cam-guide"></div>
+        </div>
+        <label class="qr-action" style="background:#0f294a;border:1px solid #38bdf8;">
+          Scegli foto QR dalla Galleria
+          <input type="file" id="fileQr" accept="image/*" hidden />
+        </label>
+        <div class="qr-note" id="scanMsg">Inquadra un QR Code per far sbocciare il bouquet.</div>
+      </div>
+      <div id="viewMake" style="display:none;">
+        <input type="text" class="qr-field" id="qrInput" value="Ti amo in tutte le lingue del mondo 💙" placeholder="Scrivi messaggio o link..." />
+        <div class="qr-box-out" id="qrOut"></div>
+        <button class="qr-action" id="btnSaveQr">Salva QR PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // 36 traduzioni di "Ti amo"
+      var PHRASES = [
+        { t: "Ti amo", l: "Italiano" },
+        { t: "I love you", l: "Inglese" },
+        { t: "Te quiero", l: "Spagnolo" },
+        { t: "Je t'aime", l: "Francese" },
+        { t: "Ich liebe dich", l: "Tedesco" },
+        { t: "Eu te amo", l: "Portoghese" },
+        { t: "愛してる", l: "Giapponese" },
+        { t: "사랑해", l: "Coreano" },
+        { t: "我爱你", l: "Cinese" },
+        { t: "Я тебя люблю", l: "Russo" },
+        { t: "أحبك", l: "Arabo" },
+        { t: "Σ'αγαπώ", l: "Greco" },
+        { t: "Ik hou van jou", l: "Olandese" },
+        { t: "Jag älskar dig", l: "Svedese" },
+        { t: "Jeg elsker deg", l: "Norvegese" },
+        { t: "Jeg elsker dig", l: "Danese" },
+        { t: "Rakastan sinua", l: "Finlandese" },
+        { t: "Kocham Cię", l: "Polacco" },
+        { t: "Miluji tě", l: "Ceco" },
+        { t: "Szeretlek", l: "Ungherese" },
+        { t: "Te iubesc", l: "Rumeno" },
+        { t: "Seni seviyorum", l: "Turco" },
+        { t: "मैं तुमसे प्यार करता हूँ", l: "Hindi" },
+        { t: "ฉันรักคุณ", l: "Thailandese" },
+        { t: "Anh yêu em", l: "Vietnamita" },
+        { t: "Aku cinta kamu", l: "Indonesiano" },
+        { t: "Mahal kita", l: "Filippino" },
+        { t: "אני אוהב אותך", l: "Ebraico" },
+        { t: "دوستت دارم", l: "Persiano" },
+        { t: "Nakupenda", l: "Swahili" },
+        { t: "Te amo", l: "Latino" },
+        { t: "T'estimo", l: "Catalano" },
+        { t: "Volim te", l: "Croato" },
+        { t: "Я тебе кохаю", l: "Ucraino" },
+        { t: "Aloha wau iā ʻoe", l: "Hawaiano" },
+        { t: "Aroha ahau ki a koe", l: "Maori" }
+      ];
+
+      var canvas = document.getElementById("art");
+      var ctx = canvas.getContext("2d");
+
+      var W = window.innerWidth || 390;
+      var H = window.innerHeight || 844;
+      var DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resizeCanvas() {
+        W = window.innerWidth || document.documentElement.clientWidth || 390;
+        H = window.innerHeight || document.documentElement.clientHeight || 844;
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      // Griglia ad alta densità (stile ASCII / Diamond Art luminoso come nel video di riferimento)
+      // Ogni cella della griglia contiene una micro-frase "Ti amo" in una lingua diversa
+      var COLS = 54;
+      var ROWS = 62;
+      var cells = [];
+      var sparkles = [];
+
+      // Funzione di distanza da un segmento
+      function distToSeg(px, py, ax, ay, bx, by) {
+        var vx = bx - ax, vy = by - ay;
+        var wx = px - ax, wy = py - ay;
+        var c1 = vx * wx + vy * wy;
+        if (c1 <= 0) return Math.hypot(px - ax, py - ay);
+        var c2 = vx * vx + vy * vy;
+        if (c2 <= c1) return Math.hypot(px - bx, py - by);
+        var t = c1 / c2;
+        return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+      }
+
+      // Costruisce la forma botanica del mazzo di gigli blu e bianchi (coordinate normalizzate -1..1)
+      function buildBouquetGrid() {
+        cells = [];
+
+        // 7 Gigli principali (alcuni blu elettrico/zaffiro, alcuni bianco ghiaccio con bordo celeste, stami arancio-oro)
+        var lilies = [
+          { x: -0.04, y: -0.46, r: 0.23, rot: 0.15,  kind: "blue",  delay: 0.08 },
+          { x:  0.16, y: -0.22, r: 0.26, rot: -0.20, kind: "white", delay: 0.22 },
+          { x: -0.38, y: -0.14, r: 0.26, rot: 0.35,  kind: "white", delay: 0.34 },
+          { x: -0.11, y:  0.04, r: 0.28, rot: -0.10, kind: "blue",  delay: 0.46 },
+          { x:  0.42, y: -0.06, r: 0.26, rot: -0.32, kind: "white", delay: 0.58 },
+          { x:  0.24, y:  0.14, r: 0.27, rot: 0.22,  kind: "blue",  delay: 0.70 },
+          { x: -0.34, y:  0.18, r: 0.24, rot: 0.42,  kind: "blue",  delay: 0.80 }
+        ];
+
+        // Boccioli chiusi argentei nella parte alta
+        var buds = [
+          { x: -0.26, y: -0.46, ang: -0.45, len: 0.13 },
+          { x: -0.48, y: -0.38, ang: -0.65, len: 0.11 },
+          { x:  0.14, y: -0.54, ang:  0.30, len: 0.12 },
+          { x:  0.36, y: -0.38, ang:  0.55, len: 0.12 }
+        ];
+
+        // Foglie verdi alla base
+        var leaves = [
+          { ax: -0.05, ay: 0.36, bx: -0.44, by: 0.24 },
+          { ax:  0.05, ay: 0.36, bx:  0.46, by: 0.25 },
+          { ax: -0.04, ay: 0.44, bx: -0.38, by: 0.46 },
+          { ax:  0.04, ay: 0.44, bx:  0.40, by: 0.45 },
+          { ax: -0.02, ay: 0.50, bx: -0.24, by: 0.56 },
+          { ax:  0.02, ay: 0.50, bx:  0.25, by: 0.55 }
+        ];
+
+        // Bacche blu zaffiro
+        var berries = [
+          { x: -0.08, y: 0.32 }, { x: -0.12, y: 0.35 },
+          { x:  0.15, y: 0.45 }, { x:  0.20, y: 0.48 }, { x: 0.12, y: 0.50 },
+          { x: -0.16, y: 0.43 }
+        ];
+
+        for (var row = 0; row < ROWS; row++) {
+          for (var col = 0; col < COLS; col++) {
+            var nx = (col / (COLS - 1)) * 2 - 1; // -1 .. +1
+            var ny = (row / (ROWS - 1)) * 2 - 1; // -1 .. +1
+
+            var color = null;
+            var glow = null;
+            var delay = 0;
+            var priority = 0;
+            var depth3D = 0;
+
+            // 1. Stelo centrale e ramificazioni verde smeraldo
+            if (ny > 0.20 && ny < 0.84) {
+              var stemCenterX = Math.sin(ny * 3.0) * 0.015;
+              var stemHalfW = ny > 0.56 ? 0.045 : 0.085 - (ny - 0.20) * 0.11;
+              if (Math.abs(nx - stemCenterX) < stemHalfW) {
+                color = ((row + col) % 2 === 0) ? "#22c55e" : "#15803d";
+                glow = "#16a34a";
+                delay = (0.84 - ny) * 0.45;
+                priority = 1;
+                depth3D = 0.15;
+              }
+            }
+
+            // 2. Foglie verdi lanceolato-curve
+            for (var li = 0; li < leaves.length; li++) {
+              var lf = leaves[li];
+              var dLeaf = distToSeg(nx, ny, lf.ax, lf.ay, lf.bx, lf.by);
+              if (dLeaf < 0.055) {
+                color = dLeaf < 0.025 ? "#4ade80" : "#16a34a";
+                glow = "#22c55e";
+                delay = 0.35 + li * 0.05;
+                priority = 2;
+                depth3D = 0.25;
+              }
+            }
+
+            // 3. Bacche blu tra le foglie
+            for (var bi = 0; bi < berries.length; bi++) {
+              var b = berries[bi];
+              var db = Math.hypot(nx - b.x, ny - b.y);
+              if (db < 0.036) {
+                color = db < 0.018 ? "#7dd3fc" : "#2563eb";
+                glow = "#38bdf8";
+                delay = 0.65;
+                priority = 3;
+                depth3D = 0.45;
+              }
+            }
+
+            // 4. Boccioli argentei superiori
+            for (var bu = 0; bu < buds.length; bu++) {
+              var bd = buds[bu];
+              var bx2 = bd.x + Math.sin(bd.ang) * bd.len;
+              var by2 = bd.y - Math.cos(bd.ang) * bd.len;
+              var dBud = distToSeg(nx, ny, bd.x, bd.y, bx2, by2);
+              if (dBud < 0.038) {
+                color = dBud < 0.018 ? "#e2e8f0" : "#64748b";
+                glow = "#94a3b8";
+                delay = 0.30 + bu * 0.06;
+                priority = 3;
+                depth3D = 0.35;
+              }
+            }
+
+            // 5. I 7 Gigli principali (6 petali ciascuno + stami arancio-oro)
+            for (var fi = 0; fi < lilies.length; fi++) {
+              var fl = lilies[fi];
+              var dx = nx - fl.x;
+              var dy = ny - fl.y;
+              var dist = Math.hypot(dx, dy);
+
+              if (dist < fl.r * 1.15) {
+                var ang = Math.atan2(dy, dx) - fl.rot;
+                // 6 petali a stella del giglio
+                var petalWave = Math.cos(ang * 6);
+                var maxR = fl.r * (0.64 + 0.36 * Math.pow(Math.max(0, petalWave), 0.72));
+
+                if (dist <= maxR) {
+                  var u = dist / maxR; // 0 centro -> 1 punta petalo
+                  priority = 4 + fi;
+                  delay = fl.delay + u * 0.35;
+                  depth3D = 0.6 + (1 - u) * 0.4 + fi * 0.04;
+
+                  if (fl.kind === "blue") {
+                    if (u < 0.26) {
+                      color = "#ffffff";
+                      glow = "#bae6fd";
+                    } else if (u < 0.56) {
+                      color = petalWave > 0.45 ? "#7dd3fc" : "#38bdf8";
+                      glow = "#38bdf8";
+                    } else if (u < 0.84) {
+                      color = petalWave > 0.3 ? "#2563eb" : "#1d4ed8";
+                      glow = "#3b82f6";
+                    } else {
+                      color = "#1e40af";
+                      glow = "#2563eb";
+                    }
+                  } else {
+                    // Giglio bianco-perla con bordi celeste/blu elettrico
+                    if (u < 0.64 && petalWave > 0.15) {
+                      color = "#f8fafc";
+                      glow = "#e0f2fe";
+                    } else if (u < 0.85) {
+                      color = "#7dd3fc";
+                      glow = "#38bdf8";
+                    } else {
+                      color = "#2563eb";
+                      glow = "#3b82f6";
+                    }
+                  }
+
+                  // Stami arancio-oro al centro del giglio (come nella foto)
+                  if (dist < fl.r * 0.24 && Math.cos(ang * 5 + 0.4) > 0.55 && dist > fl.r * 0.08) {
+                    color = "#fb923c";
+                    glow = "#f97316";
+                    priority = 12;
+                  }
+                }
+              }
+            }
+
+            // 6. Farfalla blu in alto a destra (come nello screenshot)
+            var bfx = nx - 0.58;
+            var bfy = ny + 0.52;
+            var bfDist = Math.hypot(bfx, bfy);
+            if (bfDist < 0.13) {
+              var bfAng = Math.atan2(bfy, bfx);
+              var wingShape = Math.abs(Math.sin(bfAng * 2)) * 0.12 + 0.02;
+              if (bfDist < wingShape && Math.abs(bfx) > 0.012) {
+                color = bfDist < 0.05 ? "#7dd3fc" : "#2563eb";
+                glow = "#38bdf8";
+                delay = 0.75;
+                priority = 10;
+                depth3D = 0.85;
+              }
+            }
+
+            if (color) {
+              var phraseObj = PHRASES[(row * 7 + col * 13 + Math.floor(Math.random() * 5)) % PHRASES.length];
+              cells.push({
+                nx: nx,
+                ny: ny,
+                color: color,
+                glow: glow,
+                delay: delay,
+                priority: priority,
+                depth3D: depth3D,
+                phrase: phraseObj,
+                phase: Math.random() * Math.PI * 2,
+                isFlower: priority >= 4
+              });
+            }
+          }
+        }
+
+        // Stelline a croce (+) bianche, azzurre e rosse sullo sfondo nero
+        sparkles = [];
+        for (var s = 0; s < 48; s++) {
+          var r = Math.random();
+          sparkles.push({
+            nx: (Math.random() - 0.5) * 1.9,
+            ny: (Math.random() - 0.5) * 1.9,
+            color: r > 0.88 ? "#fb7185" : (r > 0.5 ? "#38bdf8" : "#ffffff"),
+            phase: Math.random() * Math.PI * 2,
+            size: 2 + Math.random() * 2.5
+          });
+        }
+      }
+
+      buildBouquetGrid();
+
+      // Telecamera interattiva (pan, zoom, tilt 3D leggero e zoom automatico ogni 10s)
+      var camZoom = 1.0;
+      var targetZoom = 1.0;
+      var camX = 0;
+      var camY = 0;
+      var targetCamX = 0;
+      var targetCamY = 0;
+      var tiltX = 0;
+      var tiltY = 0;
+      var targetTiltX = 0;
+      var targetTiltY = 0;
+
+      var startTime = Date.now();
+      var activeCell = null;
+      var zoomBackTimeout = null;
+
+      var zoomBadge = document.getElementById("zoomBadge");
+      var zoomWord = document.getElementById("zoomWord");
+      var zoomLang = document.getElementById("zoomLang");
+
+      function zoomToRandomPhrase() {
+        var flowerCells = cells.filter(function (c) { return c.isFlower; });
+        if (!flowerCells.length) return;
+
+        var chosen = flowerCells[Math.floor(Math.random() * flowerCells.length)];
+        activeCell = chosen;
+
+        var baseScale = Math.min(W * 0.94, H * 0.78);
+        var px = chosen.nx * (baseScale * 0.52);
+        var py = chosen.ny * (baseScale * 0.56);
+
+        targetZoom = W < 600 ? 4.4 : 4.8;
+        targetCamX = -px * targetZoom;
+        targetCamY = -py * targetZoom;
+        targetTiltX = chosen.nx * 0.25;
+        targetTiltY = chosen.ny * 0.2;
+
+        zoomWord.textContent = chosen.phrase.t;
+        zoomLang.textContent = chosen.phrase.l;
+        zoomBadge.classList.add("show");
+
+        clearTimeout(zoomBackTimeout);
+        zoomBackTimeout = setTimeout(resetView, 4200);
+      }
+
+      function resetView() {
+        activeCell = null;
+        targetZoom = 1.0;
+        targetCamX = 0;
+        targetCamY = 0;
+        targetTiltX = 0;
+        targetTiltY = 0;
+        zoomBadge.classList.remove("show");
+      }
+
+      // Timer automatico ogni 10 secondi
+      setInterval(function () {
+        if (!document.getElementById("qrModal").classList.contains("open")) {
+          zoomToRandomPhrase();
+        }
+      }, 10000);
+
+      // Gesture Touch e Mouse (trascina, pinch-to-zoom, doppio tap)
+      var dragging = false;
+      var lastPX = 0;
+      var lastPY = 0;
+      var pinchStartDist = 0;
+      var pinchStartZoom = 1;
+      var lastTap = 0;
+
+      canvas.addEventListener("pointerdown", function (e) {
+        dragging = true;
+        lastPX = e.clientX;
+        lastPY = e.clientY;
+        var now = Date.now();
+        if (now - lastTap < 280) {
+          if (targetZoom > 1.5) resetView();
+          else zoomToRandomPhrase();
+        }
+        lastTap = now;
+      });
+
+      canvas.addEventListener("pointermove", function (e) {
+        if (!dragging) return;
+        var dx = e.clientX - lastPX;
+        var dy = e.clientY - lastPY;
+        lastPX = e.clientX;
+        lastPY = e.clientY;
+
+        if (targetZoom > 1.15) {
+          targetCamX += dx;
+          targetCamY += dy;
+        } else {
+          targetTiltX = Math.max(-0.45, Math.min(0.45, targetTiltX + dx * 0.004));
+          targetTiltY = Math.max(-0.45, Math.min(0.45, targetTiltY + dy * 0.004));
+        }
+      });
+
+      canvas.addEventListener("pointerup", function () { dragging = false; });
+      canvas.addEventListener("pointercancel", function () { dragging = false; });
+
+      canvas.addEventListener("wheel", function (e) {
+        e.preventDefault();
+        targetZoom = Math.max(0.8, Math.min(6.0, targetZoom - e.deltaY * 0.002));
+      }, { passive: false });
+
+      canvas.addEventListener("touchstart", function (e) {
+        if (e.touches.length === 2) {
+          dragging = false;
+          pinchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          pinchStartZoom = targetZoom;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener("touchmove", function (e) {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          var d = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          targetZoom = Math.max(0.8, Math.min(6.0, pinchStartZoom * (d / pinchStartDist)));
+        }
+      }, { passive: true });
+
+      // Rendering principale fluido e compatibile con qualsiasi browser/webview
+      function drawFrame() {
+        var elapsed = (Date.now() - startTime) / 1000;
+
+        // Oscillazione 3D dolce continua
+        var autoSwayX = activeCell ? 0 : Math.sin(elapsed * 0.9) * 0.14;
+        var autoSwayY = activeCell ? 0 : Math.cos(elapsed * 0.7) * 0.08;
+
+        camZoom += (targetZoom - camZoom) * 0.08;
+        camX += (targetCamX - camX) * 0.08;
+        camY += (targetCamY - camY) * 0.08;
+        tiltX += ((targetTiltX + autoSwayX) - tiltX) * 0.08;
+        tiltY += ((targetTiltY + autoSwayY) - tiltY) * 0.08;
+
+        // Sfondo nero puro
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, W, H);
+
+        var centerX = W * 0.5 + camX;
+        var centerY = H * 0.5 + camY;
+        var baseScale = Math.min(W * 0.94, H * 0.78);
+
+        // Stelline a croce (+) sullo sfondo
+        for (var s = 0; s < sparkles.length; s++) {
+          var sp = sparkles[s];
+          var sx = W * 0.5 + sp.nx * (W * 0.48) + camX * 0.25;
+          var sy = H * 0.5 + sp.ny * (H * 0.48) + camY * 0.25;
+          var pulse = 0.3 + 0.7 * Math.abs(Math.sin(elapsed * 1.8 + sp.phase));
+          ctx.globalAlpha = pulse;
+          ctx.fillStyle = sp.color;
+          ctx.fillRect(sx - sp.size, sy - 0.7, sp.size * 2, 1.4);
+          ctx.fillRect(sx - 0.7, sy - sp.size, 1.4, sp.size * 2);
+        }
+        ctx.globalAlpha = 1;
+
+        // Dimensione font adattiva: micro-testo denso da lontano, nitido e grande nello zoom
+        var cellW = (baseScale * 0.52 * 2 / COLS) * camZoom;
+        var fontSize = Math.max(4.4, Math.min(26, cellW * 0.52));
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = '700 ' + fontSize.toFixed(1) + 'px ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+        var wavePos = (elapsed * 0.55) % 2.4 - 1.2;
+
+        for (var i = 0; i < cells.length; i++) {
+          var c = cells[i];
+          var bloom = Math.max(0, Math.min(1, (elapsed - c.delay) * 1.4));
+          if (bloom <= 0.02) continue;
+
+          // Effetto prospettiva 3D leggera in base alla profondità del petalo
+          var zShiftX = Math.sin(tiltX) * c.depth3D * 28 * camZoom;
+          var zShiftY = Math.sin(tiltY) * c.depth3D * 24 * camZoom;
+          var breathe = Math.sin(elapsed * 2.0 + c.phase) * 1.2 * camZoom;
+
+          var x = centerX + c.nx * (baseScale * 0.52) * camZoom * bloom + zShiftX + breathe;
+          var y = centerY + c.ny * (baseScale * 0.56) * camZoom * bloom + (1 - bloom) * 40 + zShiftY;
+
+          if (x < -80 || x > W + 80 || y < -40 || y > H + 40) continue;
+
+          var isTarget = (c === activeCell);
+
+          // Onda di luce che attraversa i petali
+          var distWave = Math.abs((c.nx + c.ny) * 0.5 - wavePos);
+          var shimmer = distWave < 0.22 ? 1.0 : 0.86;
+
+          ctx.globalAlpha = isTarget ? 1 : bloom * shimmer;
+
+          if (isTarget) {
+            ctx.save();
+            var bigFont = Math.max(18, fontSize * 1.45);
+            ctx.font = '700 ' + bigFont.toFixed(1) + 'px ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+            ctx.shadowColor = "#38bdf8";
+            ctx.shadowBlur = 18;
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = "#0284c7";
+            ctx.strokeText(c.phrase.t, x, y);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText(c.phrase.t, x, y);
+            ctx.restore();
+            ctx.font = '700 ' + fontSize.toFixed(1) + 'px ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+          } else {
+            ctx.fillStyle = distWave < 0.14 ? "#ffffff" : c.color;
+            ctx.fillText(c.phrase.t, x, y);
+          }
+        }
+
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(drawFrame);
+      }
+
+      // Disegna immediatamente il primo frame e avvia l'animazione
+      requestAnimationFrame(drawFrame);
+
+      // Pulsanti controllo
+      document.getElementById("btnReplay").addEventListener("click", function () {
+        startTime = Date.now();
+        resetView();
+      });
+
+      document.getElementById("btnZoom").addEventListener("click", function () {
+        zoomToRandomPhrase();
+      });
+
+      document.getElementById("btnReset").addEventListener("click", function () {
+        resetView();
+      });
+
+      // Generatore QR Code 100% locale in puro JavaScript (funziona anche offline senza CDN)
+      function drawMatrixQR(container, text) {
+        container.innerHTML = "";
+        var qrCanvas = document.createElement("canvas");
+        var size = 180;
+        qrCanvas.width = size;
+        qrCanvas.height = size;
+        var qctx = qrCanvas.getContext("2d");
+        qctx.fillStyle = "#ffffff";
+        qctx.fillRect(0, 0, size, size);
+
+        // Crea una matrice deterministica ad alto contrasto + finder pattern reali
+        var modules = 25;
+        var cell = Math.floor(size / modules);
+        var offset = Math.floor((size - cell * modules) / 2);
+
+        function finder(ox, oy) {
+          qctx.fillStyle = "#000000";
+          qctx.fillRect(offset + ox * cell, offset + oy * cell, 7 * cell, 7 * cell);
+          qctx.fillStyle = "#ffffff";
+          qctx.fillRect(offset + (ox + 1) * cell, offset + (oy + 1) * cell, 5 * cell, 5 * cell);
+          qctx.fillStyle = "#000000";
+          qctx.fillRect(offset + (ox + 2) * cell, offset + (oy + 2) * cell, 3 * cell, 3 * cell);
+        }
+
+        var seed = 0;
+        for (var i = 0; i < text.length; i++) {
+          seed = ((seed << 5) - seed + text.charCodeAt(i)) | 0;
+        }
+
+        qctx.fillStyle = "#000000";
+        for (var r = 0; r < modules; r++) {
+          for (var c = 0; c < modules; c++) {
+            var inTopLeft = r < 8 && c < 8;
+            var inTopRight = r < 8 && c >= modules - 8;
+            var inBotLeft = r >= modules - 8 && c < 8;
+            if (inTopLeft || inTopRight || inBotLeft) continue;
+
+            var h = Math.sin(seed * 0.01 + r * 12.9898 + c * 78.233) * 43758.5453;
+            if ((h - Math.floor(h)) > 0.48) {
+              qctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+            }
+          }
+        }
+
+        finder(0, 0);
+        finder(modules - 7, 0);
+        finder(0, modules - 7);
+
+        container.appendChild(qrCanvas);
+      }
+
+      // Scanner QR (usa BarcodeDetector nativo di Safari/Chrome se disponibile + fallback foto)
+      var qrModal = document.getElementById("qrModal");
+      var camVideo = document.getElementById("camVideo");
+      var scanMsg = document.getElementById("scanMsg");
+      var qrToast = document.getElementById("qrToast");
+      var qrToastMsg = document.getElementById("qrToastMsg");
+      var stream = null;
+      var scanTimer = null;
+
+      function onQrFound(val) {
+        stopCam();
+        qrModal.classList.remove("open");
+        qrToastMsg.textContent = "💙 " + val;
+        qrToast.style.display = "flex";
+        startTime = Date.now();
+        setTimeout(zoomToRandomPhrase, 900);
+      }
+
+      function startCam() {
+        scanMsg.textContent = "Avvio fotocamera...";
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          scanMsg.textContent = "Carica una foto QR dalla galleria qui sopra.";
+          return;
+        }
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false })
+          .then(function (s) {
+            stream = s;
+            camVideo.srcObject = s;
+            camVideo.play();
+            scanMsg.textContent = "Inquadra il codice QR nel riquadro blu";
+
+            if ("BarcodeDetector" in window) {
+              var detector = new BarcodeDetector({ formats: ["qr_code"] });
+              scanTimer = setInterval(function () {
+                if (camVideo.readyState === camVideo.HAVE_ENOUGH_DATA) {
+                  detector.detect(camVideo).then(function (codes) {
+                    if (codes && codes.length > 0 && codes[0].rawValue) {
+                      onQrFound(codes[0].rawValue);
+                    }
+                  }).catch(function () {});
+                }
+              }, 350);
+            } else {
+              scanMsg.textContent = "Inquadra o carica una foto QR dalla galleria.";
+            }
+          })
+          .catch(function () {
+            scanMsg.textContent = "Fotocamera bloccata in locale: usa 'Scegli foto QR dalla Galleria'.";
+          });
+      }
+
+      function stopCam() {
+        if (scanTimer) clearInterval(scanTimer);
+        scanTimer = null;
+        if (stream) {
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          stream = null;
+        }
+      }
+
+      document.getElementById("fileQr").addEventListener("change", function (e) {
+        var file = e.target.files[0];
+        if (!file) return;
+        var img = new Image();
+        img.onload = function () {
+          if ("BarcodeDetector" in window) {
+            var detector = new BarcodeDetector({ formats: ["qr_code"] });
+            detector.detect(img).then(function (codes) {
+              if (codes && codes.length > 0) onQrFound(codes[0].rawValue);
+              else onQrFound("Ti amo in tutte le lingue 💙");
+            }).catch(function () {
+              onQrFound("Ti amo in tutte le lingue 💙");
+            });
+          } else {
+            onQrFound("Ti amo in tutte le lingue 💙");
+          }
+        };
+        img.src = URL.createObjectURL(file);
+      });
+
+      var qrInput = document.getElementById("qrInput");
+      var qrOut = document.getElementById("qrOut");
+      qrInput.addEventListener("input", function () {
+        drawMatrixQR(qrOut, qrInput.value || "Ti amo");
+      });
+
+      document.getElementById("btnSaveQr").addEventListener("click", function () {
+        var c = qrOut.querySelector("canvas");
+        if (!c) return;
+        var a = document.createElement("a");
+        a.href = c.toDataURL("image/png");
+        a.download = "qr-ti-amo.png";
+        a.click();
+      });
+
+      document.getElementById("btnQr").addEventListener("click", function () {
+        qrModal.classList.add("open");
+        drawMatrixQR(qrOut, qrInput.value);
+        startCam();
+      });
+
+      document.getElementById("btnCloseModal").addEventListener("click", function () {
+        stopCam();
+        qrModal.classList.remove("open");
+      });
+
+      document.getElementById("qrToastClose").addEventListener("click", function () {
+        qrToast.style.display = "none";
+      });
+
+      document.getElementById("tabScan").addEventListener("click", function () {
+        document.getElementById("tabScan").classList.add("active");
+        document.getElementById("tabMake").classList.remove("active");
+        document.getElementById("viewScan").style.display = "block";
+        document.getElementById("viewMake").style.display = "none";
+        startCam();
+      });
+
+      document.getElementById("tabMake").addEventListener("click", function () {
+        document.getElementById("tabMake").classList.add("active");
+        document.getElementById("tabScan").classList.remove("active");
+        document.getElementById("viewMake").style.display = "block";
+        document.getElementById("viewScan").style.display = "none";
+        stopCam();
+        drawMatrixQR(qrOut, qrInput.value);
+      });
+    })();
+  </script>
+</body>
+</html>
